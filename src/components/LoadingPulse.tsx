@@ -1,26 +1,11 @@
 'use client';
 import { motion, AnimatePresence } from 'framer-motion';
-import { useState, useEffect } from 'react';
 
-const sources = [
-    "Searching Wikipedia...",
-    "Checking Wikibooks...",
-    "Scanning Wikiversity...",
-    "Querying ArXiv...",
-    "Fetching Images...",
-    "Compiling Results..."
-];
+interface LoadingPulseProps {
+    status?: string;
+}
 
-export function LoadingPulse() {
-    const [index, setIndex] = useState(0);
-
-    useEffect(() => {
-        const timer = setInterval(() => {
-            setIndex((prev) => (prev + 1) % sources.length);
-        }, 800); // Change text every 800ms
-        return () => clearInterval(timer);
-    }, []);
-
+export function LoadingPulse({ status = "Processing..." }: LoadingPulseProps) {
     return (
         <motion.div
             initial={{ opacity: 0 }}
@@ -36,17 +21,17 @@ export function LoadingPulse() {
                 <div className="absolute inset-0 bg-white/5 blur-lg rounded-full animate-pulse" />
             </div>
 
-            <div className="h-6 relative overflow-hidden w-48">
+            <div className="h-6 relative overflow-hidden w-64">
                 <AnimatePresence mode='wait'>
                     <motion.p
-                        key={sources[index]}
+                        key={status}
                         initial={{ y: 10, opacity: 0 }}
                         animate={{ y: 0, opacity: 1 }}
                         exit={{ y: -10, opacity: 0 }}
                         transition={{ duration: 0.2 }}
-                        className="text-xs font-mono text-neutral-400 absolute md:text-sm"
+                        className="text-xs font-mono text-neutral-400 absolute md:text-sm truncate w-full"
                     >
-                        {sources[index]}
+                        {status}
                     </motion.p>
                 </AnimatePresence>
             </div>

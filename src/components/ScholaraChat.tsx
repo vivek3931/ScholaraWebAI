@@ -17,6 +17,8 @@ export function ScholaraChat() {
     const [input, setInput] = useState('');
     const [messages, setMessages] = useState<Message[]>([]);
     const [isLoading, setIsLoading] = useState(false);
+    const [loadingStatus, setLoadingStatus] = useState("Initializing...");
+    const [isStreaming, setIsStreaming] = useState(false);
     const scrollRef = useRef<HTMLDivElement>(null);
 
     useEffect(() => {
@@ -34,6 +36,8 @@ export function ScholaraChat() {
         setInput('');
         setMessages(prev => [...prev, { role: 'user', content: userMsg }]);
         setIsLoading(true);
+        setIsStreaming(true);
+        setLoadingStatus("Connecting...");
 
         try {
             const response = await fetch('/api/chat', {
@@ -47,6 +51,8 @@ export function ScholaraChat() {
             const reader = response.body.getReader();
             const decoder = new TextDecoder();
 
+            let assistantMessageAdded = false;
+
             // Placeholder for new message
             let currentResponse = {
                 title: 'Thinking...',
@@ -56,7 +62,7 @@ export function ScholaraChat() {
                 sources: [] as any[]
             };
 
-            setMessages(prev => [...prev, { role: 'assistant', content: currentResponse }]);
+            // setMessages(prev => [...prev, { role: 'assistant', content: currentResponse }]); // REMOVED: Delayed until content arrives
 
             let buffer = '';
 
@@ -75,9 +81,33 @@ export function ScholaraChat() {
 
                         if (chunk.type === 'error') {
                             // Handle error chunk
-                            currentResponse = { ...currentResponse, summary: chunk.content }; // Show error in summary for now
+                            currentResponse = { ...currentResponse, summary: chunk.content };
+
+                            if (!assistantMessageAdded) {
+                                setMessages(prev => [...prev, { role: 'assistant', content: { ...currentResponse } }]);
+                                assistantMessageAdded = true;
+                            } else {
+                                setMessages(prev => {
+                                    const newMsgs = [...prev];
+                                    newMsgs[newMsgs.length - 1] = { role: 'assistant', content: { ...currentResponse } };
+                                    return newMsgs;
+                                });
+                            }
+                        } else if (chunk.type === 'status') {
+                            setLoadingStatus(chunk.content);
                         } else if (chunk.type === 'meta') {
                             currentResponse.title = chunk.title;
+
+                            if (!assistantMessageAdded) {
+                                setMessages(prev => [...prev, { role: 'assistant', content: { ...currentResponse } }]);
+                                assistantMessageAdded = true;
+                            } else {
+                                setMessages(prev => {
+                                    const newMsgs = [...prev];
+                                    newMsgs[newMsgs.length - 1] = { role: 'assistant', content: { ...currentResponse } };
+                                    return newMsgs;
+                                });
+                            }
                             currentResponse.type = chunk.queryType;
                         } else if (chunk.type === 'section') {
                             // If it's the Summary/Introduction
@@ -93,11 +123,13 @@ export function ScholaraChat() {
                         }
 
                         // Update state
-                        setMessages(prev => {
-                            const newMsgs = [...prev];
-                            newMsgs[newMsgs.length - 1] = { role: 'assistant', content: { ...currentResponse } };
-                            return newMsgs;
-                        });
+                        if (assistantMessageAdded) {
+                            setMessages(prev => {
+                                const newMsgs = [...prev];
+                                newMsgs[newMsgs.length - 1] = { role: 'assistant', content: { ...currentResponse } };
+                                return newMsgs;
+                            });
+                        }
 
                     } catch (e) {
                         console.error("Error parsing JSON chunk", e);
@@ -110,6 +142,7 @@ export function ScholaraChat() {
             setMessages(prev => [...prev, { role: 'assistant', content: "Sorry, I encountered an error while searching for that topic." }]);
         } finally {
             setIsLoading(false);
+            setIsStreaming(false);
         }
     };
 
@@ -144,11 +177,18 @@ export function ScholaraChat() {
 
                     <AnimatePresence mode='popLayout'>
                         {messages.map((msg, i) => (
-                            <MessageBubble key={i} role={msg.role} content={msg.content} />
+                            <MessageBubble
+                                key={i}
+                                role={msg.role}
+                                content={msg.content}
+                                isStreaming={msg.role === 'assistant' && i === messages.length - 1 && isStreaming}
+                            />
                         ))}
                     </AnimatePresence>
 
-                    {isLoading && <LoadingPulse />}
+                    {isLoading && messages[messages.length - 1]?.role !== 'assistant' && (
+                        <LoadingPulse status={loadingStatus} />
+                    )}
                     <div ref={scrollRef} />
                 </div>
             </div>

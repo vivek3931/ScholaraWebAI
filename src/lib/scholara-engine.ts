@@ -34,6 +34,9 @@ const queryCache = new Map<string, ScholaraResponse>();
  */
 export async function* streamUserQuery(query: string): AsyncGenerator<any, void, unknown> {
     try {
+        // 0. Initial Status
+        yield { type: 'status', content: "Reading your query..." };
+
         // 1. Input Normalization
         const normalizedInput = normalizeInput(query);
         if (!normalizedInput || normalizedInput.length < 2) {
@@ -58,6 +61,7 @@ export async function* streamUserQuery(query: string): AsyncGenerator<any, void,
         }
 
         // 2. Fuzzy Topic Resolution
+        yield { type: 'status', content: "Searching Wikipedia for academic matches..." };
         console.log(`[Resolving Topic] Input: ${normalizedInput}`);
         const resolvedTopic = await resolveTopic(normalizedInput);
         if (!resolvedTopic) {
@@ -71,6 +75,7 @@ export async function* streamUserQuery(query: string): AsyncGenerator<any, void,
         yield { type: 'meta', title: resolvedTopic, queryType: 'Concept' };
 
         // 3. Parallel Fetching: Summary (Fast) vs Full Content (Slow)
+        yield { type: 'status', content: `Fetching content for "${resolvedTopic}"...` };
         const summaryPromise = fetchWikiSummary(resolvedTopic);
         const fullContentPromise = fetchWikiPage(resolvedTopic);
         const imagePromise = fetchImage(resolvedTopic);

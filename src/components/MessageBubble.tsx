@@ -6,9 +6,10 @@ import { ExternalLink, Sparkles } from 'lucide-react';
 interface MessageBubbleProps {
     role: 'user' | 'assistant';
     content?: string | ScholaraResponse;
+    isStreaming?: boolean;
 }
 
-export function MessageBubble({ role, content }: MessageBubbleProps) {
+export function MessageBubble({ role, content, isStreaming }: MessageBubbleProps) {
     const isUser = role === 'user';
 
     if (isUser) {
@@ -91,6 +92,13 @@ export function MessageBubble({ role, content }: MessageBubbleProps) {
                                     </div>
                                 </div>
                             ))}
+                            {isStreaming && (
+                                <div className="space-y-4 animate-pulse">
+                                    <div className="h-4 bg-white/10 rounded w-3/4"></div>
+                                    <div className="h-4 bg-white/10 rounded w-full"></div>
+                                    <div className="h-4 bg-white/10 rounded w-5/6"></div>
+                                </div>
+                            )}
                         </div>
 
                         {/* Sidebar: Image & Sources */}
